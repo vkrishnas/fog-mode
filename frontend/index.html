@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fog Mode — Winter Train Connection Guardian</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0a0a0c;
+      color: #ededef;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .surface {
+      background-color: #111114;
+      border: 1px solid #232329;
+    }
+    .surface-subtle {
+      background-color: #0d0d10;
+      border: 1px solid #1e1e24;
+    }
+    .input-field {
+      background-color: #0a0a0c;
+      border: 1px solid #27272e;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input-field:focus {
+      outline: none;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.12);
+    }
+    @keyframes stepFlash {
+      0% { background-color: rgba(56, 189, 248, 0.16); }
+      100% { background-color: #0d0d10; }
+    }
+    @keyframes slideIn {
+      0% { opacity: 0; transform: translateY(-6px); border-color: rgba(56, 189, 248, 0.5); }
+      100% { opacity: 1; transform: translateY(0); border-color: #1e1e24; }
+    }
+    @keyframes pulseSafe {
+      0% { box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.45); border-color: rgba(52, 211, 153, 0.6); }
+      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); border-color: #232329; }
+    }
+    @keyframes pulseRisk {
+      0% { box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.5); border-color: rgba(251, 191, 36, 0.65); }
+      100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); border-color: #232329; }
+    }
+    @keyframes pulseMissed {
+      0% { box-shadow: 0 0 0 2px rgba(251, 113, 133, 0.55); border-color: rgba(251, 113, 133, 0.7); }
+      100% { box-shadow: 0 0 0 0 rgba(251, 113, 133, 0); border-color: #232329; }
+    }
+    .flash-highlight { animation: stepFlash 0.8s ease-out; }
+    .log-enter { animation: slideIn 0.55s ease-out; }
+    .card-pulse-SAFE { animation: pulseSafe 1.2s ease-out; }
+    .card-pulse-AT_RISK { animation: pulseRisk 1.2s ease-out; }
+    .card-pulse-MISSED { animation: pulseMissed 1.2s ease-out; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/25">
+  <div class="max-w-[1400px] mx-auto px-6 py-5 space-y-4">
+
+    <!-- Top Nav -->
+    <header class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#232329]">
+      <div class="flex items-center gap-6">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-[#16161b] border border-[#2a2a33] flex items-center justify-center text-sky-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2.5">
+              <h1 class="text-base font-semibold tracking-tight text-white">Fog Mode</h1>
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Live Protection
+              </span>
+            </div>
+            <p class="text-xs text-zinc-400">Winter train connection guardian for patchy fog feeds</p>
+          </div>
+        </div>
+
+        <!-- Page Switcher -->
+        <nav class="flex gap-1 bg-[#111114] p-1 rounded-lg border border-[#232329]">
+          <button id="navDashboard" onclick="switchPage('dashboard')" class="px-3 py-1.5 rounded-md text-xs font-medium bg-[#1f1f26] text-white transition">Dashboard</button>
+          <button id="navDocs" onclick="switchPage('docs')" class="px-3 py-1.5 rounded-md text-xs font-medium text-zinc-400 hover:text-zinc-200 transition">How It Works &amp; Math</button>
+        </nav>
+      </div>
+
+      <!-- AWS Inspector Toggle (For Judges) -->
+      <button id="devToggleBtn" type="button" role="switch" aria-checked="false" onclick="toggleDevView()" class="flex items-center gap-2.5 bg-[#111114] hover:bg-[#17171c] px-3 py-1.5 rounded-lg border border-[#232329] transition">
+        <span class="text-xs font-medium text-zinc-300">AWS Inspector <span class="text-zinc-500">(Judges)</span></span>
+        <span id="toggleTrack" class="w-8 h-4 rounded-full bg-zinc-700 p-0.5 transition-colors flex items-center">
+          <span id="toggleThumb" class="w-3 h-3 rounded-full bg-white shadow transition-transform translate-x-0"></span>
+        </span>
+      </button>
+    </header>
+
+    <!-- ==================== PAGE 1: DASHBOARD ==================== -->
+    <main id="pageDashboard" class="space-y-4">
+
+      <!-- Highlighted 5-Step Story Stepper -->
+      <div class="surface rounded-xl p-4 space-y-3">
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="stepper">
+          <div id="step-1" class="step-pill p-2.5 rounded-lg border border-[#232329] bg-[#0d0d10] transition-all">
+            <div class="text-[10px] font-mono text-zinc-500">STEP 1</div>
+            <div class="text-xs font-medium text-zinc-300 mt-0.5">On Time (Safe)</div>
+          </div>
+          <div id="step-2" class="step-pill p-2.5 rounded-lg border border-[#232329] bg-[#0d0d10] transition-all">
+            <div class="text-[10px] font-mono text-zinc-500">STEP 2</div>
+            <div class="text-xs font-medium text-zinc-300 mt-0.5">Fog Delay (At Risk)</div>
+          </div>
+          <div id="step-3" class="step-pill p-2.5 rounded-lg border border-[#232329] bg-[#0d0d10] transition-all">
+            <div class="text-[10px] font-mono text-zinc-500">STEP 3</div>
+            <div class="text-xs font-medium text-zinc-300 mt-0.5">Feed Silent (Missed)</div>
+          </div>
+          <div id="step-4" class="step-pill p-2.5 rounded-lg border border-[#232329] bg-[#0d0d10] transition-all">
+            <div class="text-[10px] font-mono text-zinc-500">STEP 4</div>
+            <div class="text-xs font-medium text-zinc-300 mt-0.5">No Spam Check</div>
+          </div>
+          <div id="step-5" class="step-pill p-2.5 rounded-lg border border-[#232329] bg-[#0d0d10] transition-all">
+            <div class="text-[10px] font-mono text-zinc-500">STEP 5</div>
+            <div class="text-xs font-medium text-zinc-300 mt-0.5">Late Ping Confirmed</div>
+          </div>
+        </div>
+
+        <!-- Fixed-height story box prevents layout shift on buttons below -->
+        <div id="storyBox" class="relative overflow-hidden bg-[#0d0d10] px-4 py-3 min-h-[54px] flex items-center rounded-lg border border-[#232329] border-l-4 border-l-sky-400">
+          <div id="storyText" class="text-sm font-medium text-zinc-100 leading-relaxed">
+            Click <b>Next Step →</b> to walk through at your own pace, or <b>Auto-Play</b> to watch the full fog scenario.
+          </div>
+          <div id="stepTimerBar" class="absolute bottom-0 left-0 h-0.5 bg-sky-400 w-0"></div>
+        </div>
+      </div>
+
+      <!-- Main Single-Screen Dashboard (3 Balanced Columns) -->
+      <div class="grid lg:grid-cols-12 gap-4 items-start">
+
+        <!-- Column 1: Trip Inputs & Controls (4 cols) -->
+        <section class="lg:col-span-4 surface rounded-xl p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-[#232329] pb-3">
+            <div class="flex gap-1 bg-[#0a0a0c] p-1 rounded-lg border border-[#232329]">
+              <button id="tabTrip" onclick="switchTab('trip')" class="px-3 py-1 rounded-md text-xs font-medium bg-[#1c1c22] text-white">Trip Setup</button>
+              <button id="tabCustom" onclick="switchTab('custom')" class="px-3 py-1 rounded-md text-xs font-medium text-zinc-400 hover:text-zinc-200">Test Custom Delay</button>
+            </div>
+            <span id="routePill" class="text-xs font-mono text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/20">HYD → BEN</span>
+          </div>
+
+          <!-- Tab 1: Trip Setup -->
+          <div id="panelTrip" class="space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">First Train No.</label>
+                <input id="leg1" value="12627" class="input-field w-full rounded-lg px-2.5 py-1.5 text-sm font-mono text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Scheduled Arrival</label>
+                <input id="arr" value="06:00" class="input-field w-full rounded-lg px-2.5 py-1.5 text-sm font-mono text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Connecting Train</label>
+                <input id="leg2" value="12723" class="input-field w-full rounded-lg px-2.5 py-1.5 text-sm font-mono text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Scheduled Departure</label>
+                <input id="dep" value="06:45" class="input-field w-full rounded-lg px-2.5 py-1.5 text-sm font-mono text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Transfer Station</label>
+                <input id="station" value="HYD" oninput="updateRoutePill()" class="input-field w-full rounded-lg px-2.5 py-1.5 text-sm font-mono uppercase text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Final Destination</label>
+                <input id="dest" value="BEN" oninput="updateRoutePill()" class="input-field w-full rounded-lg px-2.5 py-1.5 text-sm font-mono uppercase text-white" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">Time Needed to Switch Platforms</label>
+              <select id="buffer" class="input-field w-full rounded-lg px-2.5 py-1.5 text-sm text-white">
+                <option value="10">Light / Solo Traveler (10 min)</option>
+                <option value="15" selected>Standard Transfer (15 min)</option>
+                <option value="25">Heavy Luggage / Family (25 min)</option>
+              </select>
+            </div>
+
+            <div class="flex gap-2 pt-1">
+              <button id="stepBtn" onclick="runNextStep()" class="flex-1 bg-sky-500 hover:bg-sky-400 text-zinc-950 font-semibold text-xs py-2.5 px-3 rounded-lg transition">
+                Next Step →
+              </button>
+              <button id="runBtn" onclick="runReplay()" class="px-3.5 py-2.5 rounded-lg bg-[#19191f] hover:bg-[#22222a] border border-[#2c2c36] text-zinc-100 text-xs font-medium transition flex items-center justify-center gap-1.5">
+                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                Auto-Play
+              </button>
+              <button onclick="resetTrip()" class="px-3 py-2.5 rounded-lg bg-[#141418] hover:bg-[#1c1c22] border border-[#232329] text-zinc-400 hover:text-zinc-200 text-xs transition">
+                Reset
+              </button>
+            </div>
+          </div>
+
+          <!-- Tab 2: Test Custom Delay -->
+          <div id="panelCustom" class="hidden space-y-4">
+            <p class="text-xs text-zinc-400 leading-relaxed">Manually test any train delay or missing-update gap using live weather at your transfer station.</p>
+            <div class="space-y-1.5 text-xs">
+              <div class="flex justify-between text-zinc-300">
+                <span>Train Delay</span>
+                <span id="delayVal" class="font-mono text-sky-400">20 min</span>
+              </div>
+              <input id="customDelay" type="range" min="0" max="60" value="20" oninput="document.getElementById('delayVal').textContent=this.value+' min'" class="w-full accent-sky-400" />
+            </div>
+            <div class="space-y-1.5 text-xs">
+              <div class="flex justify-between text-zinc-300">
+                <span>Minutes Since Last Train Update</span>
+                <span id="silentVal" class="font-mono text-amber-400">0 min</span>
+              </div>
+              <input id="customSilent" type="range" min="0" max="60" value="0" oninput="document.getElementById('silentVal').textContent=this.value+' min'" class="w-full accent-amber-400" />
+            </div>
+            <label class="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+              <input id="liveWeather" type="checkbox" checked class="accent-sky-400 rounded" />
+              Use live Open-Meteo visibility for Transfer Station
+            </label>
+            <button onclick="sendCustomPing()" class="w-full py-2.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-zinc-950 text-xs font-semibold transition">
+              Check Connection Risk Now
+            </button>
+          </div>
+        </section>
+
+        <!-- Column 2: Live Connection Status (4 cols) -->
+        <section id="statusCard" class="lg:col-span-4 surface rounded-xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Connection Status</h2>
+              <p id="stepSubtitle" class="text-xs text-zinc-500 mt-0.5">Waiting to start...</p>
+            </div>
+            <div id="statusBadge" class="px-2.5 py-1 rounded-md font-mono font-semibold text-xs bg-[#18181d] text-zinc-400 border border-[#27272e]">
+              STANDBY
+            </div>
+          </div>
+
+          <!-- Buffer Gauge -->
+          <div class="p-4 rounded-lg surface-subtle space-y-2.5">
+            <div class="flex justify-between items-end">
+              <span class="text-xs text-zinc-400">Spare Transfer Time Left</span>
+              <span id="bufferHero" class="text-2xl font-mono font-semibold text-zinc-300">-- min</span>
+            </div>
+            <div class="w-full h-2 bg-[#1c1c22] rounded-full overflow-hidden">
+              <div id="bufferBar" class="h-full bg-zinc-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div class="flex justify-between text-[10px] font-mono text-zinc-500">
+              <span>MISSED (&lt;0 min)</span>
+              <span>AT RISK (0–15 min)</span>
+              <span>SAFE (&gt;15 min)</span>
+            </div>
+          </div>
+
+          <!-- 4 Plain-English Metric Tiles -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="p-3 rounded-lg surface-subtle">
+              <div class="text-[11px] text-zinc-500">Updated Arrival (ETA)</div>
+              <div id="mEta" class="text-lg font-mono font-semibold text-white mt-0.5">--:--</div>
+            </div>
+            <div class="p-3 rounded-lg surface-subtle">
+              <div class="text-[11px] text-zinc-500">Fog Uncertainty Penalty</div>
+              <div id="mStale" class="text-lg font-mono font-semibold text-amber-400 mt-0.5">0 min</div>
+            </div>
+            <div class="p-3 rounded-lg surface-subtle">
+              <div class="text-[11px] text-zinc-500">Station Visibility</div>
+              <div id="mVis" class="text-lg font-mono font-semibold text-sky-300 mt-0.5">-- m</div>
+            </div>
+            <div class="p-3 rounded-lg surface-subtle">
+              <div class="text-[11px] text-zinc-500">Email Notification</div>
+              <div id="mAlert" class="text-sm font-mono font-semibold text-zinc-400 mt-1.5">None</div>
+            </div>
+          </div>
+
+          <!-- Backup Train Rebooking Card -->
+          <div id="backupBox" class="hidden p-3.5 rounded-lg bg-amber-500/[0.07] border border-amber-500/30">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-[10px] font-mono uppercase tracking-wider text-amber-400">Recommended Backup Train</div>
+                <div id="backupTitle" class="text-sm font-semibold text-white mt-0.5"></div>
+              </div>
+              <div class="text-right">
+                <div class="text-[10px] text-zinc-400">Departs</div>
+                <div id="backupDep" class="text-lg font-mono font-semibold text-amber-300"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Column 3: Live Update History (4 cols) -->
+        <section class="lg:col-span-4 surface rounded-xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Update Timeline</h2>
+            <span class="text-[11px] text-zinc-500">Live responses</span>
+          </div>
+          <div id="logs" class="space-y-1.5 text-xs">
+            <div class="text-zinc-500 py-10 text-center border border-dashed border-[#232329] rounded-lg">
+              Updates will appear here as the journey progresses.
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Collapsible AWS Inspector (For Judges) -->
+      <section id="awsPanel" class="hidden surface rounded-xl p-5 border-sky-500/30 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#232329]">
+          <div>
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-sky-400">AWS Backend Inspector (For Judges)</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Live DynamoDB state item returned directly from AWS Lambda on every evaluation</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-[11px] font-mono text-zinc-300">
+            <span class="px-2 py-1 rounded bg-[#18181d] border border-[#27272e]">AWS Lambda (Python)</span>
+            <span class="px-2 py-1 rounded bg-[#18181d] border border-[#27272e]">DynamoDB: FogModeTrips</span>
+            <span class="px-2 py-1 rounded bg-[#18181d] border border-[#27272e]">EventBridge (5 min cron)</span>
+            <span class="px-2 py-1 rounded bg-[#18181d] border border-[#27272e]">Amazon SNS</span>
+          </div>
+        </div>
+        <pre id="ddbJson" class="p-3.5 rounded-lg bg-[#0a0a0c] border border-[#1e1e24] text-xs font-mono text-sky-300 overflow-x-auto leading-relaxed">// Run a step or custom ping to inspect the live DynamoDB record...</pre>
+      </section>
+    </main>
+
+    <!-- ==================== PAGE 2: HOW IT WORKS & MATH ==================== -->
+    <main id="pageDocs" class="hidden space-y-4">
+      <div class="grid lg:grid-cols-2 gap-4">
+
+        <!-- Card 1: Effective Buffer Formula -->
+        <section class="surface rounded-xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-white">1. Effective Transfer Buffer Formula</h2>
+            <span class="text-[11px] font-mono text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/20">Core Math</span>
+          </div>
+          <p class="text-xs text-zinc-400 leading-relaxed">
+            Every time a train update arrives (or EventBridge runs its 5-minute check), AWS Lambda calculates how much spare time you actually have left to catch your connecting train:
+          </p>
+          <div class="p-4 rounded-lg surface-subtle font-mono text-xs text-sky-300 space-y-1.5">
+            <div>Updated_ETA = Scheduled_Arrival + Current_Delay</div>
+            <div>Raw_Gap = Connecting_Departure - Updated_ETA</div>
+            <div class="text-white font-semibold pt-1 border-t border-[#232329]">Effective_Buffer = Raw_Gap - Platform_Walk - Staleness_Penalty</div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 pt-1 text-center font-mono text-xs">
+            <div class="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25">
+              <div class="text-emerald-400 font-semibold">SAFE</div>
+              <div class="text-zinc-400 text-[11px] mt-0.5">&gt; 15 min</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/25">
+              <div class="text-amber-400 font-semibold">AT RISK</div>
+              <div class="text-zinc-400 text-[11px] mt-0.5">0 to 15 min</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/25">
+              <div class="text-rose-400 font-semibold">MISSED</div>
+              <div class="text-zinc-400 text-[11px] mt-0.5">&lt; 0 min</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 2: Staleness Penalty -->
+        <section class="surface rounded-xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-white">2. Fog Uncertainty (Staleness Penalty)</h2>
+            <span class="text-[11px] font-mono text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">Silent Feed Logic</span>
+          </div>
+          <p class="text-xs text-zinc-400 leading-relaxed">
+            In winter fog, live train feeds often freeze for 30–60 minutes. Instead of assuming "no news is good news," Fog Mode penalizes silence based on live visibility from Open-Meteo:
+          </p>
+          <div class="p-4 rounded-lg surface-subtle font-mono text-xs space-y-1.5 text-zinc-300">
+            <div><span class="text-zinc-500">0–15 min silent:</span> 0 min penalty (normal station gap)</div>
+            <div><span class="text-amber-400">Dense Fog (&lt; 500 m vis):</span> (Silent_Mins - 15) × 0.75 min</div>
+            <div><span class="text-sky-400">Clearer (&ge; 500 m vis):</span> (Silent_Mins - 15) × 0.40 min</div>
+            <div class="text-zinc-500 pt-1 border-t border-[#232329]">Capped at 45 min max penalty</div>
+          </div>
+          <div class="text-xs text-zinc-300 bg-[#0d0d10] p-3 rounded-lg border border-[#1e1e24]">
+            <b class="text-white">Example (Step 3):</b> Feed is silent for 45 min in 200 m fog → <span class="font-mono text-amber-400">(45 - 15) × 0.75 = -22.5 min</span>. This warns you early before the late ping even arrives.
+          </div>
+        </section>
+
+        <!-- Card 3: Anti-Spam Deduplication -->
+        <section class="surface rounded-xl p-6 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-white">3. Anti-Spam Alert Deduplication</h2>
+            <span class="text-[11px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">Idempotency</span>
+          </div>
+          <p class="text-xs text-zinc-400 leading-relaxed">
+            Because EventBridge checks active trips every 5 minutes, a naive system would spam your inbox repeatedly while your train is delayed.
+          </p>
+          <ul class="text-xs text-zinc-300 space-y-2 list-disc list-inside leading-relaxed">
+            <li>DynamoDB stores <code class="font-mono text-sky-300">last_alerted_status</code> on each trip row.</li>
+            <li>Amazon SNS only fires an email when risk <b>escalates</b> (<code class="font-mono">SAFE → AT_RISK</code> or <code class="font-mono">AT_RISK → MISSED</code>).</li>
+            <li>If the next 5-minute check is still <code class="font-mono">MISSED</code>, the alert is suppressed (shown in Step 4).</li>
+          </ul>
+        </section>
+
+        <!-- Card 4: Serverless AWS Architecture -->
+        <section class="surface rounded-xl p-6 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-white">4. Serverless AWS Architecture</h2>
+            <span class="text-[11px] font-mono text-zinc-300 bg-[#18181d] px-2 py-0.5 rounded border border-[#27272e]">100% Free Tier</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div class="p-3 rounded-lg surface-subtle">
+              <div class="font-semibold text-white">Amazon EventBridge</div>
+              <p class="text-zinc-400 mt-1 text-[11px]">Scheduled 5-minute rule that wakes Lambda to scan active trips.</p>
+            </div>
+            <div class="p-3 rounded-lg surface-subtle">
+              <div class="font-semibold text-white">AWS Lambda (Python)</div>
+              <p class="text-zinc-400 mt-1 text-[11px]">Runs the buffer math, staleness penalty, and Open-Meteo weather fetch.</p>
+            </div>
+            <div class="p-3 rounded-lg surface-subtle">
+              <div class="font-semibold text-white">Amazon DynamoDB</div>
+              <p class="text-zinc-400 mt-1 text-[11px]">Persists active trip state and <code class="font-mono">last_alerted_status</code>.</p>
+            </div>
+            <div class="p-3 rounded-lg surface-subtle">
+              <div class="font-semibold text-white">Amazon SNS + Amplify</div>
+              <p class="text-zinc-400 mt-1 text-[11px]">Delivers formatted email alerts with backup trains; hosts this UI.</p>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+  </div>
+
+  <script>
+    const LAMBDA_URL = "YOUR_LAMBDA_URL";
+    const TRIP_ID = "demo_trip_01";
+    let currentStep = 0;
+
+    const SCENARIO = [
+      {
+        story: "Step 1: On time with clear weather — 30 min spare buffer keeps your connection SAFE.",
+        label: "04:00 — On time, clear",
+        now: "2026-12-20T04:00:00", delay: 0, ping: "2026-12-20T03:55:00", vis: 2000
+      },
+      {
+        story: "Step 2: Dense fog (250 m) + 15 min delay drops buffer to 15 min — AT RISK email sent.",
+        label: "04:30 — 15 min late, fog hits",
+        now: "2026-12-20T04:30:00", delay: 15, ping: "2026-12-20T04:25:00", vis: 250
+      },
+      {
+        story: "Step 3: Feed silent for 45 min in fog (-22.5 min penalty) — warns MISSED early + suggests backup train.",
+        label: "05:10 — Feed silent 45 min",
+        now: "2026-12-20T05:10:00", delay: 15, ping: "2026-12-20T04:25:00", vis: 200
+      },
+      {
+        story: "Step 4: Still silent 5 min later — already alerted, so duplicate email is blocked (no spam).",
+        label: "05:15 — Still silent (no spam)",
+        now: "2026-12-20T05:15:00", delay: 15, ping: "2026-12-20T04:25:00", vis: 200
+      },
+      {
+        story: "Step 5: Fresh ping confirms 40 min delay (ETA 06:40) — penalty resets to 0 min, backup train 12785 ready.",
+        label: "05:40 — Late ping: 40 min late",
+        now: "2026-12-20T05:40:00", delay: 40, ping: "2026-12-20T05:38:00", vis: 200
+      },
+    ];
+
+    function switchPage(page) {
+      const isDash = page === "dashboard";
+      document.getElementById("pageDashboard").classList.toggle("hidden", !isDash);
+      document.getElementById("pageDocs").classList.toggle("hidden", isDash);
+      document.getElementById("navDashboard").className = isDash
+        ? "px-3 py-1.5 rounded-md text-xs font-medium bg-[#1f1f26] text-white transition"
+        : "px-3 py-1.5 rounded-md text-xs font-medium text-zinc-400 hover:text-zinc-200 transition";
+      document.getElementById("navDocs").className = !isDash
+        ? "px-3 py-1.5 rounded-md text-xs font-medium bg-[#1f1f26] text-white transition"
+        : "px-3 py-1.5 rounded-md text-xs font-medium text-zinc-400 hover:text-zinc-200 transition";
+    }
+
+    function setStory(text, autoMs = 0) {
+      const box = document.getElementById("storyBox");
+      document.getElementById("storyText").textContent = text;
+      box.classList.remove("flash-highlight");
+      void box.offsetWidth;
+      box.classList.add("flash-highlight");
+
+      const bar = document.getElementById("stepTimerBar");
+      bar.style.transition = "none";
+      bar.style.width = "0%";
+      if (autoMs > 0) {
+        requestAnimationFrame(() => {
+          bar.style.transition = `width ${autoMs}ms linear`;
+          bar.style.width = "100%";
+        });
+      }
+    }
+
+    function toggleDevView() {
+      const btn = document.getElementById("devToggleBtn");
+      const next = btn.getAttribute("aria-checked") !== "true";
+      btn.setAttribute("aria-checked", String(next));
+      document.getElementById("awsPanel").classList.toggle("hidden", !next);
+      document.getElementById("toggleTrack").className = `w-8 h-4 rounded-full p-0.5 transition-colors flex items-center ${next ? "bg-sky-500" : "bg-zinc-700"}`;
+      document.getElementById("toggleThumb").className = `w-3 h-3 rounded-full bg-white shadow transition-transform ${next ? "translate-x-4" : "translate-x-0"}`;
+    }
+
+    function switchTab(tab) {
+      const isTrip = tab === "trip";
+      document.getElementById("panelTrip").classList.toggle("hidden", !isTrip);
+      document.getElementById("panelCustom").classList.toggle("hidden", isTrip);
+      document.getElementById("tabTrip").className = isTrip
+        ? "px-3 py-1 rounded-md text-xs font-medium bg-[#1c1c22] text-white"
+        : "px-3 py-1 rounded-md text-xs font-medium text-zinc-400 hover:text-zinc-200";
+      document.getElementById("tabCustom").className = !isTrip
+        ? "px-3 py-1 rounded-md text-xs font-medium bg-[#1c1c22] text-white"
+        : "px-3 py-1 rounded-md text-xs font-medium text-zinc-400 hover:text-zinc-200";
+    }
+
+    function highlightStep(num) {
+      for (let i = 1; i <= 5; i++) {
+        const el = document.getElementById(`step-${i}`);
+        if (i === num) {
+          el.className = "step-pill p-2.5 rounded-lg border border-sky-400 bg-sky-500/10 transition-all";
+        } else if (i < num) {
+          el.className = "step-pill p-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/[0.05] transition-all";
+        } else {
+          el.className = "step-pill p-2.5 rounded-lg border border-[#232329] bg-[#0d0d10] transition-all";
+        }
+      }
+    }
+
+    function updateRoutePill() {
+      const s = document.getElementById("station").value.toUpperCase() || "HYD";
+      const d = document.getElementById("dest").value.toUpperCase() || "BEN";
+      document.getElementById("routePill").textContent = `${s} → ${d}`;
+    }
+
+    function basePayload() {
+      return {
+        trip_id: TRIP_ID,
+        leg1_train: document.getElementById("leg1").value,
+        leg1_sched_arrival: `2026-12-20T${document.getElementById("arr").value}:00`,
+        leg2_train: document.getElementById("leg2").value,
+        leg2_sched_departure: `2026-12-20T${document.getElementById("dep").value}:00`,
+        transfer_station: document.getElementById("station").value.toUpperCase(),
+        destination: document.getElementById("dest").value.toUpperCase(),
+        platform_buffer_mins: Number(document.getElementById("buffer").value),
+      };
+    }
+
+    async function resetTrip() {
+      currentStep = 0;
+      highlightStep(0);
+      await fetch(LAMBDA_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reset", trip_id: TRIP_ID })
+      });
+      document.getElementById("logs").innerHTML = `
+        <div class="text-zinc-500 py-10 text-center border border-dashed border-[#232329] rounded-lg">
+          Updates will appear here as the journey progresses.
+        </div>`;
+      document.getElementById("backupBox").classList.add("hidden");
+      document.getElementById("statusBadge").textContent = "STANDBY";
+      document.getElementById("statusBadge").className = "px-2.5 py-1 rounded-md font-mono font-semibold text-xs bg-[#18181d] text-zinc-400 border border-[#27272e]";
+      document.getElementById("stepSubtitle").textContent = "Waiting to start...";
+      setStory("Trip reset. Click Next Step → or Auto-Play to begin.");
+      document.getElementById("bufferHero").textContent = "-- min";
+      document.getElementById("bufferHero").className = "text-2xl font-mono font-semibold text-zinc-300";
+      document.getElementById("bufferBar").style.width = "0%";
+      document.getElementById("bufferBar").className = "h-full bg-zinc-600 rounded-full transition-all duration-500";
+      document.getElementById("mEta").textContent = "--:--";
+      document.getElementById("mStale").textContent = "0 min";
+      document.getElementById("mVis").textContent = "-- m";
+      document.getElementById("mAlert").textContent = "None";
+      document.getElementById("mAlert").className = "text-sm font-mono font-semibold text-zinc-400 mt-1.5";
+      document.getElementById("ddbJson").textContent = "// Item deleted from FogModeTrips";
+    }
+
+    async function runReplay() {
+      const btn = document.getElementById("runBtn");
+      const stepBtn = document.getElementById("stepBtn");
+      btn.disabled = true; stepBtn.disabled = true;
+      btn.classList.add("opacity-60"); stepBtn.classList.add("opacity-60");
+
+      await resetTrip();
+      document.getElementById("logs").innerHTML = "";
+      for (let i = 0; i < SCENARIO.length; i++) {
+        currentStep = i + 1;
+        highlightStep(currentStep);
+        const step = SCENARIO[i];
+        setStory(step.story, i < SCENARIO.length - 1 ? 7500 : 0);
+
+        const res = await fetch(LAMBDA_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...basePayload(),
+            current_delay_mins: step.delay,
+            last_ping_time: step.ping,
+            simulated_now: step.now,
+            visibility_meters: step.vis,
+          })
+        });
+        render(step.label, await res.json());
+        if (i < SCENARIO.length - 1) await new Promise(r => setTimeout(r, 7500));
+      }
+
+      btn.disabled = false; stepBtn.disabled = false;
+      btn.classList.remove("opacity-60"); stepBtn.classList.remove("opacity-60");
+    }
+
+    async function runNextStep() {
+      if (currentStep >= SCENARIO.length) currentStep = 0;
+      if (currentStep === 0) {
+        await resetTrip();
+        document.getElementById("logs").innerHTML = "";
+      }
+
+      const step = SCENARIO[currentStep];
+      highlightStep(currentStep + 1);
+      setStory(step.story);
+
+      const res = await fetch(LAMBDA_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...basePayload(),
+          current_delay_mins: step.delay,
+          last_ping_time: step.ping,
+          simulated_now: step.now,
+          visibility_meters: step.vis,
+        })
+      });
+      render(step.label, await res.json());
+      currentStep++;
+    }
+
+    async function sendCustomPing() {
+      highlightStep(0);
+      const delay = Number(document.getElementById("customDelay").value);
+      const silent = Number(document.getElementById("customSilent").value);
+      const useLive = document.getElementById("liveWeather").checked;
+
+      const now = new Date("2026-12-20T05:00:00Z");
+      const lastPing = new Date(now.getTime() - silent * 60000);
+
+      if (document.getElementById("logs").textContent.includes("Updates will appear")) {
+        document.getElementById("logs").innerHTML = "";
+      }
+
+      setStory(`Custom Check: ${delay} min delay, ${silent} min silent (${useLive ? "live Open-Meteo visibility" : "simulated 250 m fog"}).`);
+
+      const res = await fetch(LAMBDA_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...basePayload(),
+          current_delay_mins: delay,
+          simulated_now: now.toISOString().slice(0, 19),
+          last_ping_time: lastPing.toISOString().slice(0, 19),
+          visibility_meters: useLive ? null : 250,
+        })
+      });
+      render(`Custom (${delay} min delay, ${silent} min silent)`, await res.json());
+    }
+
+    function render(label, d) {
+      const styles = {
+        SAFE:    { badge: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30", bar: "bg-emerald-400", text: "text-emerald-400" },
+        AT_RISK: { badge: "bg-amber-500/15 text-amber-400 border-amber-500/30",       bar: "bg-amber-400",   text: "text-amber-400" },
+        MISSED:  { badge: "bg-rose-500/15 text-rose-400 border-rose-500/30",          bar: "bg-rose-500",    text: "text-rose-400" },
+      };
+      const st = styles[d.status] || styles.SAFE;
+
+      const statusCard = document.getElementById("statusCard");
+      statusCard.classList.remove("card-pulse-SAFE", "card-pulse-AT_RISK", "card-pulse-MISSED");
+      void statusCard.offsetWidth;
+      statusCard.classList.add(`card-pulse-${d.status}`);
+
+      const badge = document.getElementById("statusBadge");
+      badge.textContent = d.status.replace("_", " ");
+      badge.className = `px-2.5 py-1 rounded-md font-mono font-semibold text-xs border ${st.badge}`;
+
+      document.getElementById("stepSubtitle").textContent = label;
+      document.getElementById("bufferHero").textContent = `${d.effective_buffer_mins} min`;
+      document.getElementById("bufferHero").className = `text-2xl font-mono font-semibold ${st.text}`;
+
+      const pct = Math.max(4, Math.min(100, ((d.effective_buffer_mins + 15) / 50) * 100));
+      const bar = document.getElementById("bufferBar");
+      bar.style.width = `${pct}%`;
+      bar.className = `h-full rounded-full transition-all duration-500 ${st.bar}`;
+
+      document.getElementById("mEta").textContent = d.new_eta;
+      document.getElementById("mStale").textContent = `-${d.staleness_penalty_mins} min`;
+      document.getElementById("mVis").textContent = `${d.visibility_meters} m`;
+      document.getElementById("mAlert").textContent = d.alert_sent ? "Sent" : "Already Notified";
+      document.getElementById("mAlert").className = `text-sm font-mono font-semibold mt-1.5 ${d.alert_sent ? "text-amber-400" : "text-zinc-500"}`;
+
+      const backupBox = document.getElementById("backupBox");
+      if (d.backup_train) {
+        backupBox.classList.remove("hidden");
+        document.getElementById("backupTitle").textContent = `${d.backup_train.train_no} · ${d.backup_train.name}`;
+        document.getElementById("backupDep").textContent = d.backup_train.departure.slice(11, 16);
+      } else {
+        backupBox.classList.add("hidden");
+      }
+
+      if (d.dynamodb_item) {
+        document.getElementById("ddbJson").textContent = JSON.stringify(d.dynamodb_item, null, 2);
+      }
+
+      const alertTag = d.alert_sent
+        ? `<span class="text-[10px] text-amber-400 font-semibold">· Email Sent</span>`
+        : "";
+
+      document.getElementById("logs").innerHTML += `
+        <div class="log-enter px-3 py-2 rounded-lg surface-subtle">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-medium text-zinc-200">${label}</span>
+            <span class="px-1.5 py-0.5 rounded border text-[10px] font-mono ${st.badge}">${d.status.replace("_"," ")}</span>
+          </div>
+          <div class="text-[11px] text-zinc-400 mt-0.5">Buffer: <b class="${st.text}">${d.effective_buffer_mins} min</b> ${alertTag}</div>
+        </div>`;
+    }
+  </script>
+</body>
+</html>
